@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: roadhelp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: roadhelp
+    ports:
+      - "5433:5432" # host:container (5432 band bo'lgani uchun 5433)
+    volumes:
+      - roadhelp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d roadhelp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: roadhelp-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/roadhelp?schema=public"
+      JWT_SECRET: "super-secret-key-change-in-production"
+      JWT_REFRESH_SECRET: "refresh-secret-key-change-in-production"
+      JWT_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "30d"
+      PORT: "3000"
+      NODE_ENV: "development"
+      GMAIL_USER: "arslonovmurodbek071@gmail.com"
+      GMAIL_APP_PASSWORD: "ramr jssk sgsu zgnd"
+      UPLOAD_DIR: "./uploads"
+      MAX_FILE_SIZE: "5242880"
+    ports:
+      - "3000:3000"
+    volumes:
+      - roadhelp_uploads:/app/uploads
+
+volumes:
+  roadhelp_pgdata:
+  roadhelp_uploads:
